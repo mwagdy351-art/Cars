@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CarZone Night Mode & Cars Display</title>
+
+<style>
+/* إعدادات عامة */
+html { scroll-behavior: smooth; }
+body {
+  margin: 0; font-family: Arial, sans-serif;
+  background-color: #0a0f19; color: white;
+}
+
+/* Navbar */
+header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 30px 60px; position: absolute; width: 100%; box-sizing: border-box; z-index: 2;
+}
+.logo { color: white; font-size: 24px; font-weight: bold; }
+nav a { color: white; margin-left: 30px; text-decoration: none; font-size: 16px; transition: color 0.3s; }
+nav a:hover { color: #b3b3b3; }
+
+/* Hero Section */
+.hero {
+  height: 100vh;
+  background: url('https://images.unsplash.com/photo-1617531653332-bd46c24f2068?q=80&w=2615&auto=format&fit=crop') no-repeat center/cover;
+  display: flex; align-items: center; padding-left: 60px; color: white; position: relative;
+}
+.hero::after {
+  content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+  background: linear-gradient(90deg, rgba(10, 15, 25, 0.9) 0%, rgba(10, 15, 25, 0.3) 100%);
+}
+.hero-content { position: relative; z-index: 1; max-width: 550px; }
+.hero-content span { letter-spacing: 1.5px; font-size: 14px; color: #cccccc; text-transform: uppercase; }
+.hero h1 { font-size: 55px; margin: 15px 0; }
+.hero p { margin-bottom: 30px; line-height: 1.6; color: #dddddd; font-size: 16px; }
+.btn {
+  background: white; color: black; padding: 12px 24px; font-size: 16px; font-weight: bold;
+  border: none; border-radius: 5px; cursor: pointer; transition: background 0.3s;
+}
+.btn:hover { background: #e6e6e6; }
+
+/* قسم العربيات */
+.cars-section { padding: 80px 60px; text-align: center; }
+.cars-section h2 { font-size: 36px; margin-bottom: 50px; color: #ffffff; }
+
+.cars-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 30px; max-width: 1200px; margin: 0 auto; 
+}
+.car-card {
+  background: #1a2235; border-radius: 10px; overflow: hidden; box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+  transition: transform 0.3s; text-align: left; display: flex; flex-direction: column;
+}
+.car-card:hover { transform: translateY(-10px); }
+.car-card img { width: 100%; height: 220px; object-fit: cover; }
+.car-card h3 { margin: 20px 20px 10px; font-size: 22px; }
+.car-card p { color: #aaaaaa; font-size: 14px; margin-bottom: 15px; padding: 0 20px; }
+.price { font-size: 24px; font-weight: bold; color: #4da6ff; margin: 0 20px 20px; }
+.buy-btn {
+  background: #4da6ff; color: white; width: calc(100% - 40px); margin: auto 20px 20px; padding: 12px; 
+  border: none; border-radius: 5px; font-size: 16px; cursor: pointer; font-weight: bold; transition: 0.3s;
+}
+.buy-btn:hover { background: #3388dd; }
+
+/* ----------------------------------- */
+/* تنسيقات النافذة المنبثقة (Modal) */
+/* ----------------------------------- */
+.modal {
+  display: none; position: fixed; z-index: 100; left: 0; top: 0; width: 100%; height: 100%;
+  background-color: rgba(0, 0, 0, 0.85); align-items: center; justify-content: center;
+}
+.modal-content {
+  background-color: #111827; color: white; padding: 30px; border-radius: 15px; width: 90%; max-width: 1100px; 
+  display: flex; gap: 40px; position: relative; max-height: 90vh; overflow-y: auto;
+}
+.close-btn {
+  position: absolute; top: 15px; right: 25px; font-size: 35px; font-weight: bold; color: #888; cursor: pointer; z-index: 10;
+}
+.close-btn:hover { color: #fff; }
+
+.modal-left { flex: 1.2; display: flex; flex-direction: column; }
+.main-img-container { position: relative; width: 100%; border-radius: 10px; overflow: hidden; height: 400px; background: #000; }
+.main-img-container img { width: 100%; height: 100%; object-fit: cover; }
+
+.modal-right { flex: 1; display: flex; flex-direction: column; padding-top: 10px;}
+.modal-title { font-size: 32px; margin: 0 0 10px; }
+.modal-price { font-size: 34px; font-weight: bold; margin-bottom: 15px; color: #ffffff; }
+.modal-badge {
+  display: inline-block; background: #1a2235; color: white; padding: 6px 15px;
+  border-radius: 20px; font-size: 14px; margin-bottom: 30px; align-self: flex-start; border: 1px solid #334155;
+}
+
+.specs-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px; }
+.spec-box { background: #1a2235; padding: 15px; border-radius: 10px; }
+.spec-box small { color: #888; font-size: 12px; display: block; margin-bottom: 5px; text-transform: uppercase;}
+.spec-box strong { font-size: 16px; color: #fff; }
+
+.modal-desc { font-size: 15px; color: #bbbbbb; line-height: 1.6; margin-bottom: auto; }
+
+.contact-seller-btn {
+  background: #ffffff; color: #000000; border: none; padding: 15px; border-radius: 8px; 
+  font-size: 16px; font-weight: bold; cursor: pointer; width: 100%; margin-top: 25px; transition: 0.3s;
+}
+.contact-seller-btn:hover { background: #e0e0e0; transform: translateY(-2px); }
+
+/* ----------------------------------- */
+/* قسم About */
+/* ----------------------------------- */
+.about-section { padding: 90px 60px; text-align: center; background-color: #111827; }
+.about-section h2 { font-size: 36px; margin-bottom: 40px; color: #ffffff; }
+.about-container { max-width: 900px; margin: 0 auto; color: #cccccc; font-size: 17px; line-height: 1.9; text-align: left; }
+.about-container p { margin-bottom: 25px; }
+.highlight { color: #4da6ff; font-weight: bold; }
+
+/* ----------------------------------- */
+/* قسم التواصل (Contact) */
+/* ----------------------------------- */
+.contact-section { padding: 80px 60px; text-align: center; background-color: #0a0f19; }
+.contact-section h2 { font-size: 36px; margin-bottom: 50px; color: #ffffff; }
+.contact-container { max-width: 600px; margin: 0 auto; text-align: left; background: #111827; padding: 40px; border-radius: 12px; box-shadow: 0 4px 20px rgba(0,0,0,0.4); }
+.contact-info h3 { font-size: 16px; color: #fff; margin: 0 0 10px; letter-spacing: 1px; }
+.contact-info p { color: #aaa; font-size: 15px; margin: 0 0 25px; }
+.contact-form { display: flex; flex-direction: column; gap: 15px; }
+.contact-form input, .contact-form textarea { width: 100%; padding: 16px; background-color: #1a2235; border: none; border-radius: 8px; color: #fff; box-sizing: border-box; font-family: inherit;}
+.contact-form textarea { resize: vertical; min-height: 120px; }
+.send-btn { background-color: #cca45b; color: #fff; font-weight: bold; border: none; padding: 18px; border-radius: 30px; cursor: pointer; transition: 0.3s; margin-top: 10px;}
+.send-btn:hover { background-color: #b58d4a; transform: translateY(-2px); }
+
+/* استجابة الشاشات الصغيرة */
+@media (max-width: 900px) { 
+  .cars-grid { grid-template-columns: repeat(2, 1fr); } 
+  .modal-content { flex-direction: column; } 
+  .main-img-container { height: 300px; }
+  .about-container { text-align: center; }
+}
+@media (max-width: 600px) { 
+  .cars-grid { grid-template-columns: 1fr; } 
+  header { padding: 20px; } .hero h1 { font-size: 40px; }
+  .cars-section, .about-section, .contact-section { padding: 60px 20px; }
+}
+</style>
+</head>
+
+<body>
+
+<header>
+  <div class="logo">CarZone</div>
+  <nav>
+    <a href="#">Home</a>
+    <a href="#cars-section">Cars</a>
+    <a href="#about-section">About</a>
+    <a href="#contact-section">Contact</a>
+  </nav>
+</header>
+
+<section class="hero">
+  <div class="hero-content">
+    <span>BEST CARS FOR YOU</span>
+    <h1>Find Your Dream Car</h1>
+    <p>Discover the best cars with the best prices.<br>Drive your dream today!</p>
+    <button class="btn" id="exploreBtn">Explore Cars</button>
+  </div>
+</section>
+
+<!-- قسم العربيات -->
+<section id="cars-section" class="cars-section">
+  <h2>Featured Cars For Sale</h2>
+  <div class="cars-grid" id="carsGrid"></div>
+</section>
+
+<!-- قسم About -->
+<section id="about-section" class="about-section">
+  <h2>About CarZone</h2>
+  <div class="about-container">
+    <p>Welcome to <span class="highlight">CarZone</span>, your premier destination for high-performance, luxury, and exotic vehicles. Founded on a deep-rooted passion for automotive engineering, we believe that driving is more than just transportation—it is a lifestyle, an experience, and a statement of who you are.</p>
+    <p>For years, CarZone has been redefining the car buying experience. Our carefully curated inventory features only the most pristine machines from world-renowned automotive manufacturers. From raw, track-ready sports cars to cutting-edge electric vehicles and opulent luxury SUVs, we ensure that every vehicle on our floor meets the highest standards of aesthetic perfection and mechanical reliability.</p>
+    <p>What sets us apart is our uncompromising commitment to transparency and customer satisfaction. Every vehicle undergoes a rigorous multi-point inspection by our certified master technicians before it ever reaches our showroom. We don't just sell cars; we build lasting relationships with our clients by offering personalized consultations and exceptional after-sales support.</p>
+    <p>At CarZone, we turn your automotive dreams into reality. Step into our world, explore our masterfully crafted collection, and drive your passion today.</p>
+  </div>
+</section>
+
+<!-- قسم التواصل (Contact) -->
+<section id="contact-section" class="contact-section">
+  <h2>Get In Touch</h2>
+  <div class="contact-container">
+    <div class="contact-info">
+      <h3>ADDRESS</h3><p>📍 CAIRO - PREMIUM MOTOR SQUARE</p>
+      <h3>WORKING HOURS</h3><p>9:00 am to 10:00 pm on Weekdays<br>11:00 am to 6:00 pm on Weekends</p>
+    </div>
+    <form class="contact-form">
+      <input type="text" placeholder="Full Name" required>
+      <input type="email" placeholder="Email Address" required>
+      <input type="text" placeholder="Subject / Interested Car Model" required>
+      <textarea placeholder="Message" required></textarea>
+      <button type="submit" class="send-btn">SEND MESSAGE</button>
+    </form>
+  </div>
+</section>
+
+<!-- النافذة المنبثقة -->
+<div id="carModal" class="modal">
+  <div class="modal-content">
+    <span class="close-btn" id="closeModal">&times;</span>
+    
+    <div class="modal-left">
+      <div class="main-img-container">
+        <!-- تم حذف الأسهم والصور المصغرة -->
+        <img id="modalMainImg" src="" alt="Car Detail">
+      </div>
+    </div>
+
+    <div class="modal-right">
+      <h2 class="modal-title" id="modalTitle">Car Title</h2>
+      <div class="modal-price" id="modalPrice">Price</div>
+      <div class="modal-badge" id="modalBadge">HP • Trans</div>
+      
+      <div class="specs-grid">
+        <div class="spec-box"><small>Year</small><strong id="modalYear"></strong></div>
+        <div class="spec-box"><small>Mileage</small><strong id="modalMileage"></strong></div>
+        <div class="spec-box"><small>Fuel</small><strong id="modalFuel"></strong></div>
+        <div class="spec-box"><small>Color</small><strong id="modalColor"></strong></div>
+      </div>
+      
+      <p class="modal-desc" id="modalDesc"></p>
+      <button class="contact-seller-btn" onclick="document.getElementById('contact-section').scrollIntoView(); document.getElementById('carModal').style.display='none';">Contact Seller</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // تم حذف مصفوفة الصور الإضافية (detailsImgs) بالكامل لتجنب ظهور أي صور غير مناسبة
+  const carsData = [
+    {
+      id: 1, title: "Chevrolet Corvette", price: "$65,000", hp: "490 HP", trans: "8-Speed DCT",
+      year: "2023", mileage: "8,500 km", fuel: "Gasoline", color: "Red",
+      desc: "Mid-engine layout paired with a lightning-fast 8-speed dual-clutch transmission. Exceptional handling and pure American muscle power.",
+      mainImg: "https://images.unsplash.com/photo-1552519507-da3b142c6e3d?q=80&w=800&auto=format&fit=crop"
+    },
+    {
+      id: 2, title: "Porsche 911 Carrera", price: "$110,000", hp: "379 HP", trans: "Manual",
+      year: "2024", mileage: "2,000 km", fuel: "Gasoline", color: "Silver",
+      desc: "A true mechanical masterpiece equipped with a precise manual gearbox. Offers unparalleled control, engagement, and iconic design.",
+      mainImg: "https://images.unsplash.com/photo-1542362567-b07e54358753?q=80&w=800&auto=format&fit=crop"
+    },
+    {
+      id: 3, title: "BMW M3 Competition", price: "$75,000", hp: "503 HP", trans: "Automatic",
+      year: "2023", mileage: "12,400 km", fuel: "Gasoline", color: "Blue",
+      desc: "High-performance sedan featuring the M xDrive system. Tuned perfectly for both aggressive track days and smooth daily driving.",
+      mainImg: "https://images.unsplash.com/photo-1555215695-3004980ad54e?q=80&w=800&auto=format&fit=crop"
+    },
+    {
+      id: 4, title: "Lamborghini Huracan", price: "$250,000", hp: "631 HP", trans: "7-Speed DCT",
+      year: "2022", mileage: "15,000 km", fuel: "Gasoline", color: "Grey/Orange",
+      desc: "Naturally aspirated V10 pushing extreme power to all four wheels. An aggressive aerodynamic profile that commands attention.",
+      mainImg: "https://images.unsplash.com/photo-1511919884226-fd3cad34687c?q=80&w=800&auto=format&fit=crop"
+    },
+    {
+      id: 5, title: "Ford F-150 Raptor", price: "$78,000", hp: "450 HP", trans: "10-Speed Auto",
+      year: "2023", mileage: "22,000 km", fuel: "Gasoline", color: "Black",
+      desc: "Built for tough terrain. Features high-output engineering and a heavy-duty suspension system designed to dominate off-road trails.",
+      mainImg: "https://images.unsplash.com/photo-1559416523-140ddc3d238c?q=80&w=800&auto=format&fit=crop"
+    },
+    {
+      id: 6, title: "Porsche Taycan Turbo", price: "$105,000", hp: "670 HP", trans: "2-Speed EV",
+      year: "2024", mileage: "5,000 km", fuel: "Electric", color: "White",
+      desc: "The future of automotive performance. Dual electric motors provide blistering acceleration wrapped in luxurious, futuristic design.",
+      mainImg: "https://images.unsplash.com/photo-1614200187524-dc4b892acf16?q=80&w=800&auto=format&fit=crop"
+    }
+  ];
+
+  // رسم الكروت الخارجية
+  const carsGrid = document.getElementById('carsGrid');
+  carsData.forEach(car => {
+    carsGrid.innerHTML += `
+      <div class="car-card">
+        <img src="${car.mainImg}" alt="${car.title}">
+        <h3>${car.title}</h3>
+        <p>${car.year} Model • ${car.trans}</p>
+        <div class="price">${car.price}</div>
+        <button class="buy-btn" onclick="openModal(${car.id})">View Details</button>
+      </div>
+    `;
+  });
+
+  document.getElementById('exploreBtn').addEventListener('click', () => {
+    document.getElementById('cars-section').scrollIntoView({ behavior: 'smooth' });
+  });
+
+  const modal = document.getElementById('carModal');
+
+  // تعديل وظيفة فتح النافذة لعرض الصورة الرئيسية فقط
+  function openModal(carId) {
+    const car = carsData.find(c => c.id === carId);
+    
+    document.getElementById('modalTitle').textContent = car.title;
+    document.getElementById('modalPrice').textContent = car.price;
+    document.getElementById('modalBadge').textContent = `${car.hp} • ${car.trans}`;
+    document.getElementById('modalYear').textContent = car.year;
+    document.getElementById('modalMileage').textContent = car.mileage;
+    document.getElementById('modalFuel').textContent = car.fuel;
+    document.getElementById('modalColor').textContent = car.color;
+    document.getElementById('modalDesc').textContent = car.desc;
+    
+    // إسناد الصورة الرئيسية الخاصة بالسيارة
+    document.getElementById('modalMainImg').src = car.mainImg;
+
+    modal.style.display = 'flex';
+  }
+
+  document.getElementById('closeModal').addEventListener('click', () => {
+    modal.style.display = 'none';
+  });
+  
+  window.addEventListener('click', (e) => {
+    if (e.target === modal) modal.style.display = 'none';
+  });
+</script>
+
+</body>
+</html>
